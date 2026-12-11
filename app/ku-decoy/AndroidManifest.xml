@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ku-decoy：冒名 com.kingroot.kinguser 的"授权应答器"
+
+  背景（2026-10-01 查清）：
+    /system/xbin/ku.sud（KingRoot 的 setuid su，文件完好）在授权时不读本地文件，
+    而是**广播一个显式 Intent**：action=com.kingroot.kinguser.SU_REQUEST，
+    组件锁死为 com.kingroot.kinguser/com.kingroot.kinguser.receiver.SuRequestReceiver，
+    随广播携带 caller_uid / desired_uid / desired_cmd / socket / version_code / cmd_type 等参数，
+    然后等对方连上那个 socket 回一句 ALLOW（或 SUPER_ALLOW / PRETENT_ALLOW / S_DENY）。
+
+    设备上的 KingUser 已经坏了（/system/app/Kinguser.apk 被 chmod 000 且 chattr +i，
+    并且**已经不在 PackageManager 列表里**）→ 没人应答 → su 32 秒超时。
+
+    但正因为"不在 PM 列表里"，**com.kingroot.kinguser 这个包名是空的**：
+    我们可以自己装一个同名包、注册同名 receiver，直接回 ALLOW。
+    广播是显式指定组件的，只有同名包收得到——这也是之前用别的包名做"假授权服务"失败的原因。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.jdread.kudecoy"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="14" android:targetSdkVersion="19" />
+
+    <application
+        android:label="KU Decoy"
+        android:debuggable="true">
+
+        <!-- 关键：ku.sud 广播显式指定的就是这个组件名 -->
+        <receiver
+            android:name="com.kingroot.kinguser.receiver.SuRequestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.kingroot.kinguser.SU_REQUEST" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ku.sud 在收不到应答时会启动这个界面（原版是授权弹窗） -->
+        <activity
+            android:name="com.kingroot.kinguser.activitys.SuNotifyActivity"
+            android:exported="true"
+            android:label="KU Decoy">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 广播若带 REGISTERED_ONLY 标志，清单 receiver 会被跳过，所以再挂一个常驻服务运行时注册一份 -->
+        <service
+            android:name="com.kingroot.kinguser.SuRequestService"
+            android:exported="true" />
+    </application>
+</manifest>

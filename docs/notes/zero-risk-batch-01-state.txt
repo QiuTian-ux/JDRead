@@ -1,0 +1,9 @@
+﻿# JDRead 零风险批快照 (2026-09-28 15:43)
+## 改动前: window/transition/animator = null,null,null ; screen_off_timeout = 1800000
+## 改动后: window/transition/animator = 0.0,0.0,0.0 ; screen_off_timeout = 300000
+## 禁用包: com.shere.assistivetouch / com.android.soundrecorder / com.onyx.android.update / com.kadbbz.smartcleaner
+## APK 均在原位（未删除），md5:
+   /system/app/SoundRecorder.apk            7ceb406f3963a7af02be4b01824519e8
+   /system/app/easytouch4.6.1.apk           65fb98fd21a884e050a2674e0187a572
+   /system/priv-app/apkupdate-release.apk   c670e5dc3ae2da85bed680e6df467e84
+   /data/app/smartcleaner_3.0.1.apk         20aa47db95f1ad87da0e268828b74487

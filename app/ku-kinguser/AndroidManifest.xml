@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  KingUser 替身（顶替版）
+  用途：这台设备的 su（/system/xbin/ku.sud）把授权交给包名 com.kingroot.kinguser 的接收器
+  （显式广播 + 回连 socket 回 ALLOW）。原版包已坏且因幽灵数据目录（uid 10003）装不回去。
+  **一旦 /data 被格式化**（刷机/擦除），这个包就能正常安装，su 会：
+    1) 以新包的 uid 建授权 socket（/dev/kinguser.req.cache/.socketNNNN，600）；
+    2) 广播 SU_REQUEST 给我们；
+    3) 我们回 ALLOW → su 放行 → root 回来。
+  装上后启动一次（注册运行时 receiver + 常驻服务），然后 adb 里 su -c id 验证。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.kingroot.kinguser"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="14" android:targetSdkVersion="19" />
+
+    <application android:label="KingUser" android:debuggable="true">
+        <receiver
+            android:name="com.kingroot.kinguser.receiver.SuRequestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.kingroot.kinguser.SU_REQUEST" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name="com.kingroot.kinguser.activitys.SuNotifyActivity"
+            android:exported="true"
+            android:label="KingUser">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name="com.kingroot.kinguser.SuRequestService" android:exported="true" />
+    </application>
+</manifest>

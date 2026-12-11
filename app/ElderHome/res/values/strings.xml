@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 界面文案全部在代码里（自绘 UI），这里只留应用名（manifest 用） -->
+    <string name="app_name">JDRead OS</string>
+</resources>

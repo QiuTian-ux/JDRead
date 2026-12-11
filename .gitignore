@@ -1,0 +1,17 @@
+# build artifacts
+obj/
+out/
+dist/
+classes/
+dexout/
+*.apk
+*.idsig
+*.class
+*.dex
+# signing keys never go in the repo
+*.keystore
+*.ks
+# local toolchains
+tools/jdk*/
+tools/sdk/
+tools/*.jar

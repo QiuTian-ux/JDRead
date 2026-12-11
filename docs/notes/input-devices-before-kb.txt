@@ -1,0 +1,72 @@
+﻿I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+
+N: Name="gpio-keys"
+
+P: Phys=gpio-keys/input0
+
+S: Sysfs=/devices/platform/gpio-keys/input/input0
+
+U: Uniq=
+
+H: Handlers=event0 
+
+B: PROP=0
+
+B: EV=23
+
+B: KEY=18000 100000 0 0 0
+
+B: SW=0
+
+
+
+I: Bus=0018 Vendor=0000 Product=0000 Version=0000
+
+N: Name="fts_ts"
+
+P: Phys=
+
+S: Sysfs=/devices/platform/imx-i2c.2/i2c-2/2-0038/input/input1
+
+U: Uniq=
+
+H: Handlers=event1 
+
+B: PROP=2
+
+B: EV=b
+
+B: KEY=400 0 0 0 0 0 0 0 0 0 0
+
+B: ABS=2608000 0
+
+
+
+I: Bus=0005 Vendor=04e8 Product=7021 Version=0001
+
+N: Name="Broadcom Bluetooth HID"
+
+P: Phys=
+
+S: Sysfs=/devices/virtual/misc/uhid/input2
+
+U: Uniq=
+
+H: Handlers=event2 
+
+B: PROP=0
+
+B: EV=12001f
+
+B: KEY=4837fff 72ff32d bf544446 0 0 1 30f90 8b17c007 ffff7bfa d941dfff febeffdf ffefffff ffffffff fffffffe
+
+B: REL=40
+
+B: ABS=1 0
+
+B: MSC=10
+
+B: LED=1f
+
+
+
