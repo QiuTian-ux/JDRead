@@ -45,8 +45,17 @@ echo %PROJ%gen\com\jdread\elderhome\R.java>> "%OUT%\sources.txt"
 if errorlevel 1 goto :err
 
 echo [3/6] dx --dex
-call "%BT%\dx.bat" --dex --output="%PROJ%obj\classes.dex" "%PROJ%obj" "%ZX%"
+rem dx.bat locates java via ..\tools\lib\find_java.bat and, when it cannot,
+rem silently does "goto :EOF" returning 0 - so no dex is produced and a stale
+rem obj\classes.dex from an earlier build hides the failure. Call dx.jar directly
+rem with the JDK we already resolved, and assert the artifact afterwards.
+set "DXJAR=%BT%\lib\dx.jar"
+if not exist "%DXJAR%" set "DXJAR=%BT%\dx.jar"
+if not exist "%DXJAR%" goto :nodx
+if exist "%PROJ%obj\classes.dex" del /q "%PROJ%obj\classes.dex"
+"%JDK%\bin\java.exe" -Xmx1024M -jar "%DXJAR%" --dex --output="%PROJ%obj\classes.dex" "%PROJ%obj" "%ZX%"
 if errorlevel 1 goto :err
+if not exist "%PROJ%obj\classes.dex" goto :nodex
 
 echo [4/6] package apk
 "%BT%\aapt.exe" package -f -M "%PROJ%AndroidManifest.xml" -S "%PROJ%res" -I "%AJAR%" -F "%OUT%\elderhome-unsigned.apk"
