@@ -11,6 +11,11 @@ on:
       - 'app/ElderHome/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+  schedule:
+    # 每周一 03:00 UTC 跑一次。目的不是持续集成，而是探测环境漂移：
+    # legacy build-tools / platform 的下载地址、windows-latest 镜像里的 JDK8 都可能哪天没了，
+    # 没有定时跑的话，等到真要发版才会发现构建已经断掉。
+    - cron: '0 3 * * 1'
 
 jobs:
   elderhome:
