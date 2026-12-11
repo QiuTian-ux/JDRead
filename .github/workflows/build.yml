@@ -1,0 +1,85 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/ElderHome/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths:
+      - 'app/ElderHome/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+jobs:
+  elderhome:
+    name: ElderHome APK (JDK8 + build-tools 19.1.0)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      # build-tools 19.1.0 与 platform android-19 早已不在 sdkmanager 的默认列表里，
+      # 直接从 dl.google.com 的固定 legacy 包下载（两个包都解到 android-4.4.2/ 目录，
+      # 所以 aapt.exe / android.jar 用递归查找定位，不写死层级）。
+      - name: Fetch build-tools 19.1.0 + platform 19 + zxing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'android-tools'
+          New-Item -ItemType Directory -Force -Path $root, "$root\libs" | Out-Null
+
+          $files = [ordered]@{
+            "$root\bt.zip"                    = 'https://dl.google.com/android/repository/build-tools_r19.1-windows.zip'
+            "$root\pf.zip"                    = 'https://dl.google.com/android/repository/android-19_r03.zip'
+            "$root\libs\zxing-core-3.3.0.jar" = 'https://repo1.maven.org/maven2/com/google/zxing/core/3.3.0/core-3.3.0.jar'
+          }
+          foreach ($dest in $files.Keys) {
+            Write-Host "download $($files[$dest])"
+            Invoke-WebRequest -Uri $files[$dest] -OutFile $dest -TimeoutSec 300
+          }
+
+          Expand-Archive "$root\bt.zip" -DestinationPath "$root\bt" -Force
+          Expand-Archive "$root\pf.zip" -DestinationPath "$root\pf" -Force
+
+          $aapt = Get-ChildItem "$root\bt" -Recurse -Filter aapt.exe | Select-Object -First 1
+          $ajar = Get-ChildItem "$root\pf" -Recurse -Filter android.jar | Select-Object -First 1
+          if (-not $aapt) { throw 'aapt.exe not found in build-tools archive' }
+          if (-not $ajar) { throw 'android.jar not found in platform archive' }
+          if (-not (Test-Path "$($aapt.DirectoryName)\dx.bat")) { throw 'dx.bat missing next to aapt.exe' }
+
+          "JDR_JDK=$env:JAVA_HOME"          | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "JDR_BT=$($aapt.DirectoryName)"   | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "JDR_AJAR=$($ajar.FullName)"      | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "JDR_LIBS=$root\libs"             | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "JDK  = $env:JAVA_HOME"
+          Write-Host "BT   = $($aapt.DirectoryName)"
+          Write-Host "AJAR = $($ajar.FullName)"
+
+      - name: build.bat
+        shell: cmd
+        run: app\ElderHome\build.bat
+
+      - name: Assert APK
+        shell: pwsh
+        run: |
+          $apk = 'app/ElderHome/out/elderhome-signed.apk'
+          if (-not (Test-Path $apk)) { throw "missing $apk" }
+          $len = (Get-Item $apk).Length
+          if ($len -lt 100000) { throw "apk too small ($len bytes) - build silently produced an empty package" }
+          "ElderHome APK: **$len bytes** (commit $env:GITHUB_SHA)" |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elderhome-apk
+          path: app/ElderHome/out/elderhome-*.apk
+          retention-days: 14

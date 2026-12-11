@@ -1,15 +1,34 @@
 @echo off
 setlocal
+rem ---------------------------------------------------------------
+rem  ElderHome build script (no Gradle: JDK8 + build-tools 19.1.0)
+rem
+rem  Tool paths default to the author's machine layout D:\jdread\tools
+rem  and can be overridden by environment variables (used by CI):
+rem    JDR_TOOLS  tool root        (default D:\jdread\tools)
+rem    JDR_JDK    JDK home         (bin\javac.exe)
+rem    JDR_BT     build-tools dir  (aapt.exe / dx.bat / zipalign.exe)
+rem    JDR_AJAR   android.jar      (platforms\android-19\android.jar)
+rem    JDR_LIBS   jar dir          (zxing-core-3.3.0.jar)
+rem ---------------------------------------------------------------
 set "PROJ=%~dp0"
 set "TOOLS=D:\jdread\tools"
+if defined JDR_TOOLS set "TOOLS=%JDR_TOOLS%"
 set "JDK=%TOOLS%\jdk8\jdk"
+if defined JDR_JDK set "JDK=%JDR_JDK%"
 set "BT=%TOOLS%\sdk\build-tools\19.1.0"
+if defined JDR_BT set "BT=%JDR_BT%"
 set "AJAR=%TOOLS%\sdk\platforms\android-19\android.jar"
+if defined JDR_AJAR set "AJAR=%JDR_AJAR%"
+set "LIBS=%TOOLS%\libs"
+if defined JDR_LIBS set "LIBS=%JDR_LIBS%"
+set "ZX=%LIBS%\zxing-core-3.3.0.jar"
 set "OUT=%PROJ%out"
 set "PATH=%JDK%\bin;%PATH%"
 if not exist "%JDK%\bin\javac.exe" goto :nojdk
 if not exist "%BT%\aapt.exe" goto :nobt
 if not exist "%AJAR%" goto :nojar
+if not exist "%ZX%" goto :nozx
 if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%PROJ%gen" mkdir "%PROJ%gen"
 if not exist "%PROJ%obj" mkdir "%PROJ%obj"
@@ -22,11 +41,11 @@ if errorlevel 1 goto :err
 echo [2/6] javac
 dir /b /s "%PROJ%src\*.java" > "%OUT%\sources.txt"
 echo %PROJ%gen\com\jdread\elderhome\R.java>> "%OUT%\sources.txt"
-"%JDK%\bin\javac.exe" -encoding UTF-8 -source 1.6 -target 1.6 -nowarn -bootclasspath "%AJAR%" -cp "D:\jdread\tools\libs\zxing-core-3.3.0.jar" -d "%PROJ%obj" @"%OUT%\sources.txt"
+"%JDK%\bin\javac.exe" -encoding UTF-8 -source 1.6 -target 1.6 -nowarn -bootclasspath "%AJAR%" -cp "%ZX%" -d "%PROJ%obj" @"%OUT%\sources.txt"
 if errorlevel 1 goto :err
 
 echo [3/6] dx --dex
-call "%BT%\dx.bat" --dex --output="%PROJ%obj\classes.dex" "%PROJ%obj" "D:\jdread\tools\libs\zxing-core-3.3.0.jar"
+call "%BT%\dx.bat" --dex --output="%PROJ%obj\classes.dex" "%PROJ%obj" "%ZX%"
 if errorlevel 1 goto :err
 
 echo [4/6] package apk
@@ -57,6 +76,9 @@ echo [ERROR] build-tools not found: %BT%
 exit /b 1
 :nojar
 echo [ERROR] android.jar not found: %AJAR%
+exit /b 1
+:nozx
+echo [ERROR] zxing-core-3.3.0.jar not found: %ZX%
 exit /b 1
 :err
 echo [ERROR] build failed (see above)

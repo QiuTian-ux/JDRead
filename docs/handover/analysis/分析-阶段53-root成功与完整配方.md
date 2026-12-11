@@ -1,7 +1,7 @@
 # 分析-阶段53 · root 成功：完整配方、验收与踩坑
 
 **日期**：2026-10-01
-**结论**：**A 机（珍藏自用机 `012031d4ee66a532`）root 已成功并验收通过。**
+**结论**：**A 机（珍藏自用机 `<REDACTED-SERIAL>`）root 已成功并验收通过。**
 **执行者**：DSH session `session-13c8b06b-7f2e-4b27-8c20-e2db747b66f8`
 **依据**：用户提供 [cnblogs 教程](https://www.cnblogs.com/arbo/p/14619813.html)（KingRoot 3.5 PC 版 + 官方 OTA 后重做）
 
@@ -72,7 +72,7 @@ SuInstall.exe --check     → adb shell reboot
 6. **PowerShell 写含中文的 `.ps1` 必须 UTF-8 带 BOM**，否则解析报一堆莫名错误；最稳是纯 ASCII 内联 `Start-Job -ScriptBlock {...}`。
 7. **Windows 截图自绘窗口**：`PrintWindow` 对 DirectUI 无效；要 `SetProcessDPIAware()` + `SetForegroundWindow()` + `CopyFromScreen`，否则坐标会因 DPI 缩放全偏（780×482 vs 实际 1089×673）。
 8. **改 `ro.build.type=eng` 有副作用**：`eng` 版偏调试（部分行为/日志不同，理论上可能影响 OTA 判断）。这是为了绕白名单做的取舍，**回滚方式**：`/system/build.prop.dshbak` 是原始备份，`su -c 'cp /system/build.prop.dshbak /system/build.prop'` + 重启。
-9. **每轮 adb 命令都带 `-s 012031d4ee66a532`**（B 机将来接入时避免串机）。
+9. **每轮 adb 命令都带 `-s <REDACTED-SERIAL>`**（B 机将来接入时避免串机）。
 
 ---
 
@@ -104,7 +104,7 @@ return true;   // → INSTALL_FAILED_USER_RESTRICTED(-0x6f)
 | `D:\jdread\backup-kingroot-3.5-flow\` | PC 侧流程目录备份（`run_for_kr.bat` 等 22 个文件） |
 | `D:\jdread\reverse\touchgrab\` | 触摸静音器源码/二进制/一键脚本/看门狗 |
 | `D:\jdread\reverse\services-smali\` | `services.jar` 反编译产物（白名单逻辑） |
-| `D:\jdread\backup-A-珍藏自用机-012031d4ee66a532\` | 530 MB 全量备份（`/sdcard`、固件、书库、进度） |
+| `D:\jdread\backup-A-珍藏自用机-<REDACTED-SERIAL>\` | 530 MB 全量备份（`/sdcard`、固件、书库、进度） |
 
 ---
 
